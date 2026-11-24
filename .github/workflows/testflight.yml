@@ -9,7 +9,7 @@ on:
 jobs:
   build-and-deploy:
     name: Build & Deploy to TestFlight
-    runs-on: macos-26
+    runs-on: macos-14
     timeout-minutes: 60
 
     steps:
@@ -18,14 +18,21 @@ jobs:
 
       - name: Select Xcode Version
         run: |
-          sudo xcode-select -s /Applications/Xcode_15.4.app || sudo xcode-select -s /Applications/Xcode.app
+          if [ -d "/Applications/Xcode_15.4.app" ]; then
+            sudo xcode-select -s /Applications/Xcode_15.4.app
+          elif [ -d "/Applications/Xcode_16.0.app" ]; then
+            sudo xcode-select -s /Applications/Xcode_16.0.app
+          elif [ -d "/Applications/Xcode_16.app" ]; then
+            sudo xcode-select -s /Applications/Xcode_16.app
+          else
+            sudo xcode-select -s /Applications/Xcode.app
+          fi
           xcodebuild -version
 
       - name: Configure Build Number
         run: |
           BUILD_NUMBER="${{ github.run_number }}"
           echo "Setting build number to: $BUILD_NUMBER"
-          cd GTRV
           xcrun agvtool new-version -all "$BUILD_NUMBER" || true
 
       - name: Install Apple Certificate and Provisioning Profile
@@ -43,7 +50,7 @@ jobs:
 
           # Import distribution certificate (.p12)
           CERT_PATH=$RUNNER_TEMP/build_cert.p12
-          echo -n "$BUILD_CERTIFICATE_BASE64" | base64 --decode -o $CERT_PATH
+          python3 -c "import base64, os; open('$CERT_PATH', 'wb').write(base64.b64decode(os.environ['BUILD_CERTIFICATE_BASE64']))"
           security import $CERT_PATH -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
           security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
           security list-keychain -d user -s $KEYCHAIN_PATH
@@ -51,7 +58,7 @@ jobs:
           # Install Provisioning Profile
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
           PROFILE_PATH=~/Library/MobileDevice/Provisioning\ Profiles/profile.mobileprovision
-          echo -n "$BUILD_PROVISION_PROFILE_BASE64" | base64 --decode -o "$PROFILE_PATH"
+          python3 -c "import base64, os; open('$PROFILE_PATH', 'wb').write(base64.b64decode(os.environ['BUILD_PROVISION_PROFILE_BASE64']))"
 
           # Extract UUID and Name from profile and link by UUID
           PLIST_DATA=$(security cms -D -i "$PROFILE_PATH")
@@ -74,7 +81,7 @@ jobs:
               <key>destination</key>
               <string>export</string>
               <key>method</key>
-              <string>app-store-connect</string>
+              <string>app-store</string>
               <key>signingStyle</key>
               <string>manual</string>
               <key>provisioningProfiles</key>
@@ -109,6 +116,7 @@ jobs:
             CODE_SIGN_IDENTITY="Apple Distribution" \
             PROVISIONING_PROFILE="${{ env.PROFILE_UUID }}" \
             PROVISIONING_PROFILE_SPECIFIER="${{ env.PROFILE_NAME }}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             OTHER_CODE_SIGN_FLAGS="--keychain ${{ env.KEYCHAIN_PATH }}"
 
       - name: Export IPA
@@ -118,6 +126,14 @@ jobs:
             -exportOptionsPlist $RUNNER_TEMP/ExportOptions.plist \
             -exportPath $RUNNER_TEMP/build_output \
             OTHER_CODE_SIGN_FLAGS="--keychain ${{ env.KEYCHAIN_PATH }}"
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GTRV-iOS-IPA
+          path: ${{ runner.temp }}/build_output/*.ipa
+          if-no-files-found: warn
 
       - name: Upload to TestFlight
         env:
