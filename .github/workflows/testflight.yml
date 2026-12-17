@@ -108,6 +108,7 @@ jobs:
 
       - name: Build Archive
         run: |
+          set -o pipefail
           xcodebuild clean archive \
             -project GTRV.xcodeproj \
             -scheme GTRV \
@@ -120,7 +121,13 @@ jobs:
             PROVISIONING_PROFILE="${{ env.PROFILE_UUID }}" \
             PROVISIONING_PROFILE_SPECIFIER="${{ env.PROFILE_NAME }}" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            OTHER_CODE_SIGN_FLAGS="--keychain ${{ env.KEYCHAIN_PATH }}"
+            OTHER_CODE_SIGN_FLAGS="--keychain ${{ env.KEYCHAIN_PATH }}" \
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" || {
+              grep -i -E "(error:|fatal error:|CodeSign|Provisioning|Signing)" "$RUNNER_TEMP/xcodebuild.log" | tail -n 20 | while IFS= read -r line; do
+                echo "::error::$line"
+              done
+              exit 1
+            }
 
       - name: Export IPA
         run: |

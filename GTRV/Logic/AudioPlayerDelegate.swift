@@ -431,22 +431,22 @@ class AudioPlayerDelegate: NSObject, AVAudioPlayerDelegate, ObservableObject {
 						
 						let morningIntroTime: Bool = (morningIntroStartDateTime <= currentDateTime) && (currentDateTime <= morningInitroEndDateTime)
 						if (!morningIntroTime) {
-							morningTimeIntroPlayed = false
+							morningTimeIntroOutroPlayed = false
 						}
 						let eveningIntroTime: Bool = (eveningIntroStartDateTime <= currentDateTime) && (currentDateTime <= eveningIntroEndDateTime)
 						if (!eveningIntroTime) {
-							eveningTimeIntroPlayed = false
+							eveningTimeIntroOutroPlayed = false
 						}
 						
 						var playTimeMorningIntro: Bool = false
-						if (!morningTimeIntroPlayed) {
+						if (!morningTimeIntroOutroPlayed) {
 							if (hasTimeMornings) {
 								playTimeMorningIntro = (morningIntroTime && (Double.random(in: 1.0..<(100.0 + 1.0)) <= 100.0)) // ~6.67%
 							}
 						}
 						
 						var playTimeEveningIntro: Bool = false
-						if (!eveningTimeIntroPlayed) {
+						if (!eveningTimeIntroOutroPlayed) {
 							if (hasTimeEvenings) {
 								playTimeEveningIntro = (eveningIntroTime && (Double.random(in: 1.0..<(100.0 + 1.0)) <= 100.0)) // ~6.67%
 							}
@@ -463,7 +463,7 @@ class AudioPlayerDelegate: NSObject, AVAudioPlayerDelegate, ObservableObject {
 								)
 								intros.append(morningIntro)
 							}
-							morningTimeIntroPlayed = true
+							morningTimeIntroOutroPlayed = true
 						case playTimeEveningIntro:
 							introRoot = "\(stationRoot)/time/"
 							intros.removeAll()
@@ -474,7 +474,7 @@ class AudioPlayerDelegate: NSObject, AVAudioPlayerDelegate, ObservableObject {
 								)
 								intros.append(eveningIntro)
 							}
-							eveningTimeIntroPlayed = true
+							eveningTimeIntroOutroPlayed = true
 						default:
 							introRoot = "\(stationRoot)/\(generalRoot)/"
 							intros.removeAll()
