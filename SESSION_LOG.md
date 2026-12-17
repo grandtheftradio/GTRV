@@ -1,6 +1,6 @@
 # GTRV iOS TestFlight — Continuity & Build Log
 
-**Last Updated:** 2026-12-01  
+**Last Updated:** 2026-12-17  
 **Repository:** `https://github.com/grandtheftradio/GTRV`  
 **Branch:** `TestFlight`  
 **Local Clone:** `C:\2TBSSD\CODE\GTR\GrandTheftRadioV\iOS\GTRV-TestFlight`  
@@ -57,17 +57,18 @@ Configure the GTRV iOS app for **TestFlight** distribution via **GitHub Actions*
 | #14 | `1d91915` | Failed | `macos-26` capacity timeout (`steps: []`, runner not acquired). |
 | #15 | `1dd5664` | Cancelled | `macos-14` rejected immediately: `The configuration 'macos-14-arm64-us-default' is not supported`. |
 | #16 | `277ba62` | Failed | `macos-15` booted in 63s; `pbxproj` valid; `Build Archive` failed with exit code 65. |
-| #17 | `c1ccedc` | Failed | `AudioPlayerDelegate` fixed and `::error::` annotations enabled. `Build Archive` failed upfront in Xcode 26.3: `Signing certificate "Apple Distribution: Jared Robbins (387VNX25DJ)", serial number "130855D131FBF63F0164450030FC80A2", is not valid for code signing. It may have been revoked or expired.` |
+| #17 (Attempt 1) | `c1ccedc` | Failed | `AudioPlayerDelegate` fixed and `::error::` annotations enabled. `Build Archive` failed upfront in Xcode 26.3: `Signing certificate "Apple Distribution: Jared Robbins (387VNX25DJ)", serial number "130855D131FBF63F0164450030FC80A2", is not valid for code signing. It may have been revoked or expired.` |
+| #17 (Attempt 2) | `c1ccedc` | **Success** | Generated new CSR/`Apple Distribution` certificate (serial `65F7086120EF88EF051FAB57AD85EF4A`, valid `12/17/2026`–`12/17/2027`), `.p12`, and `Grand_Theft_Radio_V_TestFlight.mobileprovision`, updated GitHub Secrets, and re-ran Run #17 (`50169059417`). All steps succeeded (`Build Archive`, `Export IPA`, `Upload IPA Artifact`, `Upload to TestFlight`). |
 
 ---
 
-## 4. Current Blocker & Next Steps
+## 4. Current Status & Next Steps
 
-1. **Renew / Verify Apple Distribution Certificate & Provisioning Profile:**
-   - In Apple Developer Portal (`Certificates, Identifiers & Profiles`), check `Apple Distribution` certificate serial `130855D131FBF63F0164450030FC80A2` (likely expired or revoked).
-   - If expired/revoked: generate a new CSR + Apple Distribution `.cer` -> `.p12`, and regenerate/update the App Store provisioning profile (`Grand Theft Radio V TestFlight` for `com.jaredrobbins.GTA-V-Radio`, UUID currently `3a85305e-f4a4-4527-8452-4840060dc6ea`) to include the new certificate.
-   - Update GitHub Secrets `BUILD_CERTIFICATE_BASE64`, `P12_PASSWORD`, and `BUILD_PROVISION_PROFILE_BASE64`.
-2. **Re-run `Deploy to TestFlight`** via GitHub Actions (`workflow_dispatch`) to verify Swift compilation, IPA export, and TestFlight upload.
+- **CI/CD Pipeline:** Green (`Deploy to TestFlight` #17 Attempt 2 succeeded on `macos-15` with Xcode 26.3).
+- **TestFlight Testing:**
+  1. Wait a few minutes for Apple App Store Connect processing, then install the build via the **TestFlight** iOS app.
+  2. Place your `Audio` and `Assets` folders in `Files -> On My iPhone -> GTRV` or select a folder in the app's **Settings** screen.
+  3. *(Optional cleanup)* Delete `C:\temp-certs` once you've backed up `ios_distribution.p12` / `P12_PASSWORD.txt` if desired.
 
 ---
 
