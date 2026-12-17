@@ -150,17 +150,29 @@ jobs:
           API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY_ID }}
           API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
         run: |
+          if [ -z "$API_KEY_ID" ] || [ -z "$API_ISSUER_ID" ]; then
+            echo "::error::APP_STORE_CONNECT_API_KEY_KEY_ID or APP_STORE_CONNECT_API_KEY_ISSUER_ID secret is empty."
+            exit 1
+          fi
           IPA_PATH=$(find $RUNNER_TEMP/build_output -name "*.ipa" | head -n 1)
           if [ -z "$IPA_PATH" ]; then
-            echo "Error: No IPA file found in $RUNNER_TEMP/build_output"
+            echo "::error::No IPA file found in $RUNNER_TEMP/build_output"
             exit 1
           fi
           echo "Uploading $IPA_PATH to TestFlight..."
+          set -o pipefail
           xcrun altool --upload-app \
             --type ios \
             --file "$IPA_PATH" \
             --apiKey "$API_KEY_ID" \
-            --apiIssuer "$API_ISSUER_ID"
+            --apiIssuer "$API_ISSUER_ID" \
+            2>&1 | tee "$RUNNER_TEMP/altool.log"
+          if grep -q "ERROR:" "$RUNNER_TEMP/altool.log"; then
+            grep "ERROR:" "$RUNNER_TEMP/altool.log" | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit 1
+          fi
 
       - name: Clean up Keychain and Private Keys
         if: always()

@@ -58,17 +58,16 @@ Configure the GTRV iOS app for **TestFlight** distribution via **GitHub Actions*
 | #15 | `1dd5664` | Cancelled | `macos-14` rejected immediately: `The configuration 'macos-14-arm64-us-default' is not supported`. |
 | #16 | `277ba62` | Failed | `macos-15` booted in 63s; `pbxproj` valid; `Build Archive` failed with exit code 65. |
 | #17 (Attempt 1) | `c1ccedc` | Failed | `AudioPlayerDelegate` fixed and `::error::` annotations enabled. `Build Archive` failed upfront in Xcode 26.3: `Signing certificate "Apple Distribution: Jared Robbins (387VNX25DJ)", serial number "130855D131FBF63F0164450030FC80A2", is not valid for code signing. It may have been revoked or expired.` |
-| #17 (Attempt 2) | `c1ccedc` | **Success** | Generated new CSR/`Apple Distribution` certificate (serial `65F7086120EF88EF051FAB57AD85EF4A`, valid `12/17/2026`–`12/17/2027`), `.p12`, and `Grand_Theft_Radio_V_TestFlight.mobileprovision`, updated GitHub Secrets, and re-ran Run #17 (`50169059417`). All steps succeeded (`Build Archive`, `Export IPA`, `Upload IPA Artifact`, `Upload to TestFlight`). |
+| #17 (Attempt 2) | `c1ccedc` | Partial (IPA built; upload 401) | Generated new CSR/`Apple Distribution` certificate (serial `65F7086120EF88EF051FAB57AD85EF4A`, valid `12/17/2026`–`12/17/2027`), `.p12`, and `Grand_Theft_Radio_V_TestFlight.mobileprovision`. `Build Archive` and `Export IPA` succeeded (`GTRV.ipa`), but `xcrun altool --upload-app` failed with `401 NOT_AUTHORIZED` (`-19209`) because `APP_STORE_CONNECT_API_KEY_ISSUER_ID` was empty (`altool` still exited `0`). Workflow updated to fail on empty API secrets or `ERROR:` output. |
 
 ---
 
 ## 4. Current Status & Next Steps
 
-- **CI/CD Pipeline:** Green (`Deploy to TestFlight` #17 Attempt 2 succeeded on `macos-15` with Xcode 26.3).
-- **TestFlight Testing:**
-  1. Wait a few minutes for Apple App Store Connect processing, then install the build via the **TestFlight** iOS app.
-  2. Place your `Audio` and `Assets` folders in `Files -> On My iPhone -> GTRV` or select a folder in the app's **Settings** screen.
-  3. *(Optional cleanup)* Delete `C:\temp-certs` once you've backed up `ios_distribution.p12` / `P12_PASSWORD.txt` if desired.
+- **Build & Export:** Working (`GTRV.ipa` builds and exports cleanly on `macos-15` with Xcode 26.3).
+- **Fix Required Before Next Run:**
+  1. In GitHub **Settings → Secrets and variables → Actions**, set **`APP_STORE_CONNECT_API_KEY_ISSUER_ID`** (UUID from App Store Connect → Users and Access → Integrations → App Store Connect API). Also verify `APP_STORE_CONNECT_API_KEY_KEY_ID` and `APP_STORE_CONNECT_API_KEY_KEY` (full `.p8` contents) belong to the same key.
+  2. Re-run **Deploy to TestFlight** via GitHub Actions (`workflow_dispatch`).
 
 ---
 
