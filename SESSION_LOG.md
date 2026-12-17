@@ -59,13 +59,17 @@ Configure the GTRV iOS app for **TestFlight** distribution via **GitHub Actions*
 | #16 | `277ba62` | Failed | `macos-15` booted in 63s; `pbxproj` valid; `Build Archive` failed with exit code 65. |
 | #17 (Attempt 1) | `c1ccedc` | Failed | `AudioPlayerDelegate` fixed and `::error::` annotations enabled. `Build Archive` failed upfront in Xcode 26.3: `Signing certificate "Apple Distribution: Jared Robbins (387VNX25DJ)", serial number "130855D131FBF63F0164450030FC80A2", is not valid for code signing. It may have been revoked or expired.` |
 | #17 (Attempt 3) | `c1ccedc` | Failed | `APP_STORE_CONNECT_API_KEY_ISSUER_ID` is now set; `Build Archive` & `Export IPA` succeeded, but `altool` failed with `(-39) AuthKey_***.p8 does not contain a valid authentication key`. Workflow updated to normalize/auto-decode `.p8` (raw PEM or Base64) and validate `BEGIN PRIVATE KEY` / `END PRIVATE KEY`. |
+| #18 (Re-run) | `cc3a602` | **Success** | After updating `APP_STORE_CONNECT_API_KEY_KEY` with valid `.p8` PEM contents, Run #18 (`50183829852`) completed with `success` across all steps (`Build Archive`, `Export IPA`, `Upload IPA Artifact`, `Upload to TestFlight`). Build is now visible in App Store Connect → TestFlight. |
 
 ---
 
 ## 4. Current Status & Next Steps
 
-- **Build & Export:** Working (`GTRV.ipa` builds and exports cleanly on `macos-15` with Xcode 26.3).
-- **API Key Validation:** Run #18 triggered with `.p8` PEM/Base64 normalization. If `APP_STORE_CONNECT_API_KEY_KEY` is invalid/empty, paste the raw contents of your `AuthKey_<KEY_ID>.p8` file (including `-----BEGIN PRIVATE KEY-----` and `-----END PRIVATE KEY-----`) into the `APP_STORE_CONNECT_API_KEY_KEY` GitHub Secret.
+- **CI/CD Pipeline:** Green (`Deploy to TestFlight` #18 `50183829852` succeeded on `macos-15` with Xcode 26.3, and the build is visible in App Store Connect → TestFlight).
+- **TestFlight Testing:**
+  1. Add your Apple ID to an **Internal Testing** group in App Store Connect → TestFlight (if not already added) and install the build via the **TestFlight** iOS app.
+  2. Place your `Audio` and `Assets` folders in **Files → On My iPhone → GTRV**, or choose a folder from the app's **Settings** screen.
+  3. *(Optional cleanup)* Back up `C:\temp-certs\ios_distribution.p12` and `C:\temp-certs\P12_PASSWORD.txt` if desired, then delete `C:\temp-certs`.
 
 ---
 
