@@ -58,16 +58,14 @@ Configure the GTRV iOS app for **TestFlight** distribution via **GitHub Actions*
 | #15 | `1dd5664` | Cancelled | `macos-14` rejected immediately: `The configuration 'macos-14-arm64-us-default' is not supported`. |
 | #16 | `277ba62` | Failed | `macos-15` booted in 63s; `pbxproj` valid; `Build Archive` failed with exit code 65. |
 | #17 (Attempt 1) | `c1ccedc` | Failed | `AudioPlayerDelegate` fixed and `::error::` annotations enabled. `Build Archive` failed upfront in Xcode 26.3: `Signing certificate "Apple Distribution: Jared Robbins (387VNX25DJ)", serial number "130855D131FBF63F0164450030FC80A2", is not valid for code signing. It may have been revoked or expired.` |
-| #17 (Attempt 2) | `c1ccedc` | Partial (IPA built; upload 401) | Generated new CSR/`Apple Distribution` certificate (serial `65F7086120EF88EF051FAB57AD85EF4A`, valid `12/17/2026`–`12/17/2027`), `.p12`, and `Grand_Theft_Radio_V_TestFlight.mobileprovision`. `Build Archive` and `Export IPA` succeeded (`GTRV.ipa`), but `xcrun altool --upload-app` failed with `401 NOT_AUTHORIZED` (`-19209`) because `APP_STORE_CONNECT_API_KEY_ISSUER_ID` was empty (`altool` still exited `0`). Workflow updated to fail on empty API secrets or `ERROR:` output. |
+| #17 (Attempt 3) | `c1ccedc` | Failed | `APP_STORE_CONNECT_API_KEY_ISSUER_ID` is now set; `Build Archive` & `Export IPA` succeeded, but `altool` failed with `(-39) AuthKey_***.p8 does not contain a valid authentication key`. Workflow updated to normalize/auto-decode `.p8` (raw PEM or Base64) and validate `BEGIN PRIVATE KEY` / `END PRIVATE KEY`. |
 
 ---
 
 ## 4. Current Status & Next Steps
 
 - **Build & Export:** Working (`GTRV.ipa` builds and exports cleanly on `macos-15` with Xcode 26.3).
-- **Fix Required Before Next Run:**
-  1. In GitHub **Settings → Secrets and variables → Actions**, set **`APP_STORE_CONNECT_API_KEY_ISSUER_ID`** (UUID from App Store Connect → Users and Access → Integrations → App Store Connect API). Also verify `APP_STORE_CONNECT_API_KEY_KEY_ID` and `APP_STORE_CONNECT_API_KEY_KEY` (full `.p8` contents) belong to the same key.
-  2. Re-run **Deploy to TestFlight** via GitHub Actions (`workflow_dispatch`).
+- **API Key Validation:** Run #18 triggered with `.p8` PEM/Base64 normalization. If `APP_STORE_CONNECT_API_KEY_KEY` is invalid/empty, paste the raw contents of your `AuthKey_<KEY_ID>.p8` file (including `-----BEGIN PRIVATE KEY-----` and `-----END PRIVATE KEY-----`) into the `APP_STORE_CONNECT_API_KEY_KEY` GitHub Secret.
 
 ---
 

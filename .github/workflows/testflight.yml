@@ -101,10 +101,31 @@ jobs:
           API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY_ID }}
           API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY }}
         run: |
-          mkdir -p ~/.appstoreconnect/private_keys
-          echo "$API_KEY_CONTENT" > ~/.appstoreconnect/private_keys/AuthKey_${API_KEY_ID}.p8
-          mkdir -p ~/.private_keys
-          cp ~/.appstoreconnect/private_keys/AuthKey_${API_KEY_ID}.p8 ~/.private_keys/AuthKey_${API_KEY_ID}.p8
+          if [ -z "$API_KEY_ID" ] || [ -z "$API_KEY_CONTENT" ]; then
+            echo "::error::APP_STORE_CONNECT_API_KEY_KEY_ID or APP_STORE_CONNECT_API_KEY_KEY secret is empty."
+            exit 1
+          fi
+          mkdir -p ~/.appstoreconnect/private_keys ~/.private_keys
+          python3 - << 'PY'
+          import base64, os, sys
+          key_id = os.environ["API_KEY_ID"].strip()
+          content = os.environ["API_KEY_CONTENT"].replace("\r\n", "\n").strip()
+          if "BEGIN PRIVATE KEY" not in content:
+              try:
+                  decoded = base64.b64decode(content).decode("utf-8").replace("\r\n", "\n").strip()
+                  if "BEGIN PRIVATE KEY" in decoded:
+                      content = decoded
+              except Exception:
+                  pass
+          if "-----BEGIN PRIVATE KEY-----" not in content or "-----END PRIVATE KEY-----" not in content:
+              print("::error::APP_STORE_CONNECT_API_KEY_KEY does not contain a valid .p8 PEM private key (missing BEGIN/END PRIVATE KEY).")
+              sys.exit(1)
+          for d in ["~/.appstoreconnect/private_keys", "~/.private_keys"]:
+              p = os.path.expanduser(f"{d}/AuthKey_{key_id}.p8")
+              with open(p, "w", encoding="utf-8", newline="\n") as f:
+                  f.write(content + "\n")
+              os.chmod(p, 0o600)
+          PY
 
       - name: Build Archive
         run: |
