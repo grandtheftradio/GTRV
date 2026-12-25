@@ -1,6 +1,6 @@
 # GTRV iOS TestFlight — Continuity & Build Log
 
-**Last Updated:** 2026-12-17  
+**Last Updated:** 2026-12-25  
 **Repository:** `https://github.com/grandtheftradio/GTRV`  
 **Branch:** `TestFlight`  
 **Local Clone:** `C:\2TBSSD\CODE\GTR\GrandTheftRadioV\iOS\GTRV-TestFlight`  
@@ -59,17 +59,15 @@ Configure the GTRV iOS app for **TestFlight** distribution via **GitHub Actions*
 | #16 | `277ba62` | Failed | `macos-15` booted in 63s; `pbxproj` valid; `Build Archive` failed with exit code 65. |
 | #17 (Attempt 1) | `c1ccedc` | Failed | `AudioPlayerDelegate` fixed and `::error::` annotations enabled. `Build Archive` failed upfront in Xcode 26.3: `Signing certificate "Apple Distribution: Jared Robbins (387VNX25DJ)", serial number "130855D131FBF63F0164450030FC80A2", is not valid for code signing. It may have been revoked or expired.` |
 | #17 (Attempt 3) | `c1ccedc` | Failed | `APP_STORE_CONNECT_API_KEY_ISSUER_ID` is now set; `Build Archive` & `Export IPA` succeeded, but `altool` failed with `(-39) AuthKey_***.p8 does not contain a valid authentication key`. Workflow updated to normalize/auto-decode `.p8` (raw PEM or Base64) and validate `BEGIN PRIVATE KEY` / `END PRIVATE KEY`. |
-| #18 (Re-run) | `cc3a602` | **Success** | After updating `APP_STORE_CONNECT_API_KEY_KEY` with valid `.p8` PEM contents, Run #18 (`50183829852`) completed with `success` across all steps (`Build Archive`, `Export IPA`, `Upload IPA Artifact`, `Upload to TestFlight`). Build is now visible in App Store Connect → TestFlight. |
+| #18 (Re-run) | `cc3a602` | **Success** | After updating `APP_STORE_CONNECT_API_KEY_KEY` with valid `.p8` PEM contents, Run #18 (`50183829852`) completed with `success` across all steps (`Build Archive`, `Export IPA`, `Upload IPA Artifact`, `Upload to TestFlight`). Build appeared in App Store Connect → TestFlight. |
+| #19 (Pending) | `AudioPlayerDelegate.swift` fix | Triggered | Fixed missing `Station.root?.song` prefix when resolving song paths in `AudioPlayerDelegate.swift` (`"\(stationSongRoot)/\(songRoot)"` instead of `"\(songRoot)"`), which caused `AudioPath` to return `nil` on device (no audio and blank artist/title). |
 
 ---
 
 ## 4. Current Status & Next Steps
 
-- **CI/CD Pipeline:** Green (`Deploy to TestFlight` #18 `50183829852` succeeded on `macos-15` with Xcode 26.3, and the build is visible in App Store Connect → TestFlight).
-- **TestFlight Testing:**
-  1. Add your Apple ID to an **Internal Testing** group in App Store Connect → TestFlight (if not already added) and install the build via the **TestFlight** iOS app.
-  2. Place your `Audio` and `Assets` folders in **Files → On My iPhone → GTRV**, or choose a folder from the app's **Settings** screen.
-  3. *(Optional cleanup)* Back up `C:\temp-certs\ios_distribution.p12` and `C:\temp-certs\P12_PASSWORD.txt` if desired, then delete `C:\temp-certs`.
+- **Fix Pushed:** `AudioPlayerDelegate.swift` now resolves song audio paths under `<stationRoot>/<songRoot>/<song>.mp3`, matching `mono_solo`, `station_id`, `intro`, and `outro`.
+- **Next:** Wait for GitHub Actions Run #19 to upload the updated TestFlight build, then verify audio playback and artist/title labels on iPhone 17 Pro.
 
 ---
 

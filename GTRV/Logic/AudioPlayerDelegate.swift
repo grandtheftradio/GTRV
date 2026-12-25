@@ -509,8 +509,10 @@ class AudioPlayerDelegate: NSObject, AVAudioPlayerDelegate, ObservableObject {
 				audioPlayerSong[Station.name]? = nextSong
 				
 				// PLAY SONG
-				print("[\(#line)]> song: \(songRoot)\(song)")
-				guard let songPath = AudioPath(resource: song, directory: "\(songRoot)") else {
+				let stationSongRoot: String = Station.root?.song ?? stationRoot
+				let songDirectory: String = stationSongRoot.isEmpty ? songRoot : (songRoot.isEmpty ? stationSongRoot : "\(stationSongRoot)/\(songRoot)")
+				print("[\(#line)]> song: \(songDirectory)/\(song)")
+				guard let songPath = AudioPath(resource: song, directory: songDirectory) else {
 					print("[\(#line)]> guard: play > song > songPath")
 					return
 				}
