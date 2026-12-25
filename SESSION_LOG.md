@@ -60,14 +60,17 @@ Configure the GTRV iOS app for **TestFlight** distribution via **GitHub Actions*
 | #17 (Attempt 1) | `c1ccedc` | Failed | `AudioPlayerDelegate` fixed and `::error::` annotations enabled. `Build Archive` failed upfront in Xcode 26.3: `Signing certificate "Apple Distribution: Jared Robbins (387VNX25DJ)", serial number "130855D131FBF63F0164450030FC80A2", is not valid for code signing. It may have been revoked or expired.` |
 | #17 (Attempt 3) | `c1ccedc` | Failed | `APP_STORE_CONNECT_API_KEY_ISSUER_ID` is now set; `Build Archive` & `Export IPA` succeeded, but `altool` failed with `(-39) AuthKey_***.p8 does not contain a valid authentication key`. Workflow updated to normalize/auto-decode `.p8` (raw PEM or Base64) and validate `BEGIN PRIVATE KEY` / `END PRIVATE KEY`. |
 | #18 (Re-run) | `cc3a602` | **Success** | After updating `APP_STORE_CONNECT_API_KEY_KEY` with valid `.p8` PEM contents, Run #18 (`50183829852`) completed with `success` across all steps (`Build Archive`, `Export IPA`, `Upload IPA Artifact`, `Upload to TestFlight`). Build appeared in App Store Connect → TestFlight. |
-| #19 (Pending) | `AudioPlayerDelegate.swift` fix | Triggered | Fixed missing `Station.root?.song` prefix when resolving song paths in `AudioPlayerDelegate.swift` (`"\(stationSongRoot)/\(songRoot)"` instead of `"\(songRoot)"`), which caused `AudioPath` to return `nil` on device (no audio and blank artist/title). |
+| #19 (Pending) | `2359fb2` | Verified locally via Xcode | Fixed missing `Station.root?.song` prefix when resolving song paths in `AudioPlayerDelegate.swift`. Tested directly from Xcode on iPhone 17 Pro — audio playback and artist/title labels work as expected. Re-run #19 tonight when `macos-15` runner capacity is available. |
 
 ---
 
 ## 4. Current Status & Next Steps
 
-- **Fix Pushed:** `AudioPlayerDelegate.swift` now resolves song audio paths under `<stationRoot>/<songRoot>/<song>.mp3`, matching `mono_solo`, `station_id`, `intro`, and `outro`.
-- **Next:** Wait for GitHub Actions Run #19 to upload the updated TestFlight build, then verify audio playback and artist/title labels on iPhone 17 Pro.
+- **Verified Working:** Folder-based images, audio playback, and artist/title labels all work on iPhone 17 Pro (verified via Xcode build of `2359fb2`).
+- **Pending TestFlight Upload:** Re-run **Deploy to TestFlight** #19 tonight when GitHub `macos-15` runner capacity is available.
+- **Upcoming Planned Work:**
+  1. Update song titles and artist names for newer stations in `GTRV/Data/RadioStations.swift`.
+  2. Redesign the main UI layout (`GTRV/View/Stations.swift`) to match the in-game radio wheel layout used in the web and Android versions.
 
 ---
 
